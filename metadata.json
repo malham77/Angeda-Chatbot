@@ -1,0 +1,11 @@
+{
+  "name": "Angeda Stars — StarBot 3D Companion",
+  "description": "Interactive 3D classroom robot companion for Angeda Stars Nursery and Primary School that reads emotions, speaks, answers questions, dances, and plays any requested song.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,165 @@
+[
+  {
+    "id": "mem-1795694667716-f9wa",
+    "questionPattern": "Fun · Fact · Lake · Victoria",
+    "sampleQuestion": "Tell me a fun fact about Lake Victoria.",
+    "storedAnswer": "Lake Victoria is the largest tropical lake in the world and serves as a major source of the Nile River. It is a wonderful home to many unique fish species like the Tilapia which we love to eat here in Uganda. You are doing a great job learning about our geography.",
+    "topic": "Uganda",
+    "keywords": [
+      "fun",
+      "fact",
+      "lake",
+      "victoria"
+    ],
+    "gradeLevel": "primary",
+    "askCount": 1,
+    "source": "learned",
+    "lastAskedAt": 1795694667716
+  },
+  {
+    "id": "mem-1795694665761-xblc",
+    "questionPattern": "Plants · Make · Food",
+    "sampleQuestion": "How do plants make food?",
+    "storedAnswer": "Plants use a clever trick called photosynthesis to turn sunlight, water, and air into energy. Just like how you eat posho and beans to grow, plants make their own sugary food using their green leaves. It is amazing how nature provides exactly what they need to thrive here in our beautiful Uganda.",
+    "topic": "Science",
+    "keywords": [
+      "plants",
+      "make",
+      "food"
+    ],
+    "gradeLevel": "primary",
+    "askCount": 1,
+    "source": "learned",
+    "lastAskedAt": 1795694665761
+  },
+  {
+    "id": "mem-1795691523505-h7pi",
+    "questionPattern": "Times",
+    "sampleQuestion": "What is 7 times 8?",
+    "storedAnswer": "It is wonderful to see you practicing your multiplication today. Seven times eight equals fifty-six, just like we discussed earlier with our school garden mangoes. Keep working hard because your math skills are truly growing every single day.",
+    "topic": "Math",
+    "keywords": [
+      "times"
+    ],
+    "gradeLevel": "primary",
+    "askCount": 2,
+    "source": "learned",
+    "lastAskedAt": 1795694664450
+  },
+  {
+    "id": "mem-1795691519284-0fef",
+    "questionPattern": "Plants · Need · Sunlight",
+    "sampleQuestion": "Why do plants need sunlight?",
+    "storedAnswer": "Ooh, I love how you asked that! Plants use sunlight like a tasty breakfast to make their own food so they can grow tall and strong just like you. It is like the sun giving them a big warm hug to help them stay healthy and green.",
+    "topic": "Science",
+    "keywords": [
+      "plants",
+      "need",
+      "sunlight"
+    ],
+    "gradeLevel": "nursery",
+    "askCount": 1,
+    "source": "learned",
+    "lastAskedAt": 1795691519284
+  },
+  {
+    "id": "mem-1795691077439-2bij",
+    "questionPattern": "President · Uganda",
+    "sampleQuestion": "Who is the president of Uganda?",
+    "storedAnswer": "It is wonderful to see you asking about our leadership again. As we have discussed before, Yoweri Museveni is the president of Uganda. He is the leader who guides our country towards a bright future.",
+    "topic": "Uganda",
+    "keywords": [
+      "president",
+      "uganda"
+    ],
+    "gradeLevel": "primary",
+    "askCount": 3,
+    "source": "learned",
+    "lastAskedAt": 1795694573842
+  },
+  {
+    "id": "mem-1795691032935-0upv",
+    "questionPattern": "Say",
+    "sampleQuestion": "Say hello",
+    "storedAnswer": "Hello again, my sweet friend! It makes me so happy to wave at you today. Do you want to sing a song, dance, or ask a fun question?",
+    "topic": "Discovery",
+    "keywords": [
+      "say"
+    ],
+    "gradeLevel": "nursery",
+    "askCount": 1,
+    "source": "learned",
+    "lastAskedAt": 1795691032935
+  },
+  {
+    "id": "mem-1795689715460-lqz3",
+    "questionPattern": "Discovery",
+    "sampleQuestion": "Hi StarBot!",
+    "storedAnswer": "Hello again, my sweet friend! It makes me so happy to wave at you today. Do you want to sing a song, dance, or ask a fun question?",
+    "topic": "Discovery",
+    "keywords": [],
+    "gradeLevel": "nursery",
+    "askCount": 1,
+    "source": "learned",
+    "lastAskedAt": 1795689715460
+  },
+  {
+    "id": "mem-1795689680048-mdl8",
+    "questionPattern": "Plus",
+    "sampleQuestion": "What is 5 plus 3?",
+    "storedAnswer": "That is a wonderful math question for us to solve together. If you have five shiny stars in our classroom and add three more to your collection you now have eight stars in total.",
+    "topic": "Math",
+    "keywords": [
+      "plus"
+    ],
+    "gradeLevel": "nursery",
+    "askCount": 6,
+    "source": "learned",
+    "lastAskedAt": 1795694571432
+  },
+  {
+    "id": "mem-1795610554876-dc9c",
+    "questionPattern": "Greeting",
+    "sampleQuestion": "hi",
+    "storedAnswer": "Hello again, my sweet friend! It makes me so happy to wave at you today. Do you want to sing a song, dance, or ask a fun question?",
+    "topic": "Greeting",
+    "keywords": [],
+    "gradeLevel": "nursery",
+    "askCount": 1,
+    "source": "learned",
+    "lastAskedAt": 1795610554876
+  },
+  {
+    "id": "mem-1795607740052-092q",
+    "questionPattern": "Sky · Blue",
+    "sampleQuestion": "Why is the sky blue?",
+    "storedAnswer": "It is wonderful to see your curiosity still shining bright. Sunlight reaches our atmosphere and scatters in all directions, but blue light travels in shorter, smaller waves so it bounces off the air particles to reach our eyes first.",
+    "topic": "Science",
+    "keywords": [
+      "sky",
+      "blue"
+    ],
+    "gradeLevel": "nursery",
+    "askCount": 5,
+    "source": "learned",
+    "lastAskedAt": 1795694577094
+  },
+  {
+    "id": "seed-school",
+    "questionPattern": "Angeda Stars Nursery and Primary School",
+    "sampleQuestion": "What is our school name?",
+    "storedAnswer": "You are at Angeda Stars Nursery and Primary School, where young learners shine bright through curiosity, kindness, and discovery!",
+    "topic": "School Spirit",
+    "keywords": [
+      "angeda",
+      "stars",
+      "school",
+      "nursery",
+      "primary"
+    ],
+    "gradeLevel": "primary",
+    "askCount": 1,
+    "source": "teacher",
+    "lastAskedAt": 1795607696607
+  }
+]
