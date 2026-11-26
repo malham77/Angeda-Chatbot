@@ -85,29 +85,249 @@ function createContactShadowTexture(): THREE.CanvasTexture {
   return new THREE.CanvasTexture(canvas);
 }
 
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + w - radius, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+  ctx.lineTo(x + w, y + h - radius);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+  ctx.lineTo(x + radius, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
+}
+
+function mount2DFallbackRobot(
+  container: HTMLElement,
+  initialTheme: RobotFinishTheme,
+  callbacks: RobotSceneCallbacks,
+): RobotSceneController {
+  const canvas = document.createElement('canvas');
+  canvas.style.width = '100%';
+  canvas.style.height = '100%';
+  canvas.style.display = 'block';
+  canvas.style.cursor = 'pointer';
+  container.appendChild(canvas);
+
+  const ctx = canvas.getContext('2d');
+  const bgImg = new Image();
+  bgImg.src = '/assets/aistudio/file_00000000c5fc820892803ae04840a130_363191a2.png';
+
+  let emotion: RobotEmotion = 'happy';
+  let action: RobotAction = 'idle';
+  let theme: RobotFinishTheme = initialTheme;
+  let speaking = false;
+  let thinking = false;
+  let listening = false;
+  let mouthPulse = 0;
+  let disposed = false;
+  let rafId = 0;
+  let lastT = performance.now();
+
+  const onResize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(container.clientWidth * dpr));
+    canvas.height = Math.max(1, Math.floor(container.clientHeight * dpr));
+  };
+  onResize();
+  window.addEventListener('resize', onResize);
+
+  const onTap = () => callbacks.onPartTap?.('chest');
+  canvas.addEventListener('click', onTap);
+
+  const render = (now: number) => {
+    if (disposed) return;
+    const dt = Math.min(0.08, (now - lastT) / 1000);
+    lastT = now;
+    const t = now / 1000;
+
+    if (speaking) mouthPulse = Math.max(mouthPulse, 0.35 + Math.abs(Math.sin(t * 14)) * 0.55);
+    mouthPulse *= Math.exp(-10 * dt);
+
+    if (ctx) {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#DBEAFE';
+      ctx.fillRect(0, 0, w, h);
+
+      if (bgImg.complete && bgImg.naturalWidth > 0) {
+        const scale = Math.max(w / bgImg.naturalWidth, h / bgImg.naturalHeight);
+        const dw = bgImg.naturalWidth * scale;
+        const dh = bgImg.naturalHeight * scale;
+        ctx.drawImage(bgImg, (w - dw) / 2, (h - dh) * 0.42, dw, dh);
+      }
+
+      const cx = w / 2;
+      const cy = h * 0.52;
+      const u = Math.min(w, h) * 0.0024;
+      const beat = callbacks.getBeatState ? callbacks.getBeatState(dt) : { isPlaying: false, beatPulse: 0, energy: 0 };
+      const bounce = action === 'dance' || action === 'play_song' || action === 'cheer'
+        ? Math.abs(Math.sin(t * 6.2)) * 22 * u
+        : Math.sin(t * 2.2) * 5 * u;
+
+      const palette = THEME_PALETTES[theme];
+      const shirtHex = `#${palette.shirt.toString(16).padStart(6, '0')}`;
+      const shortsHex = `#${palette.shorts.toString(16).padStart(6, '0')}`;
+      ctx.save();
+      ctx.translate(cx, cy - bounce);
+
+      // Floor shadow
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(0, 128 * u + bounce, 68 * u, 16 * u, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Legs (Navy Shorts + Black Shoes)
+      ctx.fillStyle = shortsHex;
+      ctx.fillRect(-34 * u, 42 * u, 26 * u, 36 * u);
+      ctx.fillRect(8 * u, 42 * u, 26 * u, 36 * u);
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(-36 * u, 78 * u, 28 * u, 28 * u);
+      ctx.fillRect(8 * u, 78 * u, 28 * u, 28 * u);
+
+      // Peach Shirt Torso + Collar
+      ctx.fillStyle = shirtHex;
+      drawRoundedRect(ctx, -48 * u, -24 * u, 96 * u, 72 * u, 16 * u);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(0, -18 * u, 16 * u, 0, Math.PI);
+      ctx.fill();
+
+      // Arms
+      const armWave = action === 'wave' || action === 'dance' || action === 'play_song'
+        ? Math.sin(t * 8) * 0.45
+        : Math.sin(t * 2) * 0.08;
+      ctx.save();
+      ctx.translate(-52 * u, -10 * u);
+      ctx.rotate(-0.35 - armWave);
+      ctx.fillStyle = shirtHex;
+      drawRoundedRect(ctx, -14 * u, 0, 22 * u, 58 * u, 10 * u);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(52 * u, -10 * u);
+      ctx.rotate(0.35 + armWave);
+      ctx.fillStyle = shirtHex;
+      drawRoundedRect(ctx, -8 * u, 0, 22 * u, 58 * u, 10 * u);
+      ctx.fill();
+      ctx.restore();
+
+      // Head + Screen Face
+      ctx.fillStyle = '#F8FAFC';
+      drawRoundedRect(ctx, -56 * u, -112 * u, 112 * u, 82 * u, 22 * u);
+      ctx.fill();
+      ctx.fillStyle = '#0F1C36';
+      drawRoundedRect(ctx, -44 * u, -100 * u, 88 * u, 58 * u, 14 * u);
+      ctx.fill();
+
+      // Eyes & Mouth
+      ctx.fillStyle = listening ? '#38BDF8' : thinking ? '#FDE047' : '#7DD3FC';
+      ctx.beginPath();
+      ctx.arc(-20 * u, -76 * u, 8 * u, 0, Math.PI * 2);
+      ctx.arc(20 * u, -76 * u, 8 * u, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = emotion === 'empathetic' ? '#F9A8D4' : '#7DD3FC';
+      ctx.lineWidth = Math.max(2, 4 * u);
+      ctx.beginPath();
+      if (mouthPulse > 0.15) {
+        ctx.ellipse(0, -56 * u, 12 * u, Math.max(4 * u, mouthPulse * 10 * u), 0, 0, Math.PI * 2);
+      } else {
+        ctx.arc(0, -60 * u, 14 * u, 0.2, Math.PI - 0.2);
+      }
+      ctx.stroke();
+
+      if (beat.isPlaying) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+        ctx.lineWidth = Math.max(2, 3 * u);
+        ctx.beginPath();
+        ctx.ellipse(0, 128 * u + bounce, (76 + beat.beatPulse * 14) * u, 18 * u, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    rafId = requestAnimationFrame(render);
+  };
+  rafId = requestAnimationFrame(render);
+
+  return {
+    setEmotion: (e) => { emotion = e; },
+    setAction: (a) => { action = a; },
+    setSpeaking: (s) => { speaking = s; },
+    setThinking: (th) => { thinking = th; },
+    setListening: (l) => { listening = l; },
+    pulseMouth: () => { mouthPulse = 0.92; },
+    setTheme: (th) => { theme = th; },
+    setCameraPreset: () => {},
+    dispose: () => {
+      disposed = true;
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', onResize);
+      canvas.removeEventListener('click', onTap);
+      if (canvas.parentNode === container) container.removeChild(canvas);
+    },
+  };
+}
+
 export function mountRobotScene(
   container: HTMLElement,
   initialTheme: RobotFinishTheme,
   callbacks: RobotSceneCallbacks,
 ): RobotSceneController {
-  const isSoftwareGl = (() => {
-    const probe = document.createElement('canvas').getContext('webgl2');
-    if (!probe) return true;
-    const ext = probe.getExtension('WEBGL_debug_renderer_info');
-    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : probe.RENDERER;
-    const gpu = String(probe.getParameter(param));
-    probe.getExtension('WEBGL_lose_context')?.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+  const glProbe = (() => {
+    try {
+      const c = document.createElement('canvas');
+      const ctx = (c.getContext('webgl2') ||
+        c.getContext('webgl') ||
+        c.getContext('experimental-webgl')) as WebGLRenderingContext | WebGL2RenderingContext | null;
+      if (!ctx) return { supported: false, isSoftwareGl: true, isWebGL2: false };
+      const isWebGL2 = typeof WebGL2RenderingContext !== 'undefined' && ctx instanceof WebGL2RenderingContext;
+      const ext = ctx.getExtension('WEBGL_debug_renderer_info');
+      const param = ext ? ext.UNMASKED_RENDERER_WEBGL : ctx.RENDERER;
+      const gpu = String(ctx.getParameter(param) || '');
+      ctx.getExtension('WEBGL_lose_context')?.loseContext();
+      return {
+        supported: true,
+        isSoftwareGl: /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu),
+        isWebGL2,
+      };
+    } catch {
+      return { supported: false, isSoftwareGl: true, isWebGL2: false };
+    }
   })();
 
+  if (!glProbe.supported) {
+    return mount2DFallbackRobot(container, initialTheme, callbacks);
+  }
+
+  const isSoftwareGl = glProbe.isSoftwareGl;
   const width = Math.max(1, container.clientWidth);
   const height = Math.max(1, container.clientHeight);
 
-  const renderer = new THREE.WebGLRenderer({
-    antialias: !isSoftwareGl,
-    powerPreference: 'high-performance',
-    alpha: true,
-  });
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      antialias: !isSoftwareGl,
+      powerPreference: 'high-performance',
+      alpha: true,
+    });
+  } catch {
+    return mount2DFallbackRobot(container, initialTheme, callbacks);
+  }
   renderer.setSize(width, height);
   renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -342,7 +562,11 @@ export function mountRobotScene(
   const onContextLost = (e: Event) => {
     e.preventDefault();
   };
+  const onContextRestored = () => {
+    handleResize();
+  };
   renderer.domElement.addEventListener('webglcontextlost', onContextLost);
+  renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
 
   const handleResize = () => {
     const w = Math.max(1, container.clientWidth);
@@ -354,8 +578,10 @@ export function mountRobotScene(
     computeResponsivePreset(activeCameraPreset, w / h);
     cameraTransitionActive = true;
   };
-  const resizeObserver = new ResizeObserver(handleResize);
-  resizeObserver.observe(container);
+  const resizeObserver =
+    typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handleResize) : null;
+  resizeObserver?.observe(container);
+  window.addEventListener('resize', handleResize);
 
   if (!isSoftwareGl) {
     renderer.compile(scene, camera);
@@ -366,16 +592,20 @@ export function mountRobotScene(
   let disposed = false;
 
   function afterDraw(cb: () => void) {
-    const gl = renderer.getContext() as WebGL2RenderingContext;
-    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-    gl.flush();
+    const gl = renderer.getContext() as Partial<WebGL2RenderingContext> | null;
+    if (!gl || typeof gl.fenceSync !== 'function' || typeof gl.getSyncParameter !== 'function') {
+      frameId = window.setTimeout(cb, 32);
+      return;
+    }
+    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE!, 0);
+    gl.flush?.();
     const poll = () => {
       if (disposed) return;
-      const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+      const state = sync && gl.getSyncParameter?.(sync, gl.SYNC_STATUS!);
       if (state === gl.UNSIGNALED) {
         frameId = window.setTimeout(poll, 5);
       } else {
-        if (sync) gl.deleteSync(sync);
+        if (sync) gl.deleteSync?.(sync);
         frameId = window.setTimeout(cb, 80);
       }
     };
@@ -738,12 +968,14 @@ export function mountRobotScene(
       disposed = true;
       cancelAnimationFrame(frameId);
       window.clearTimeout(frameId);
-      resizeObserver.disconnect();
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', handleResize);
       controls.removeEventListener('start', onControlsStart);
       controls.dispose();
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
 
       screens.dispose();
       bgPhotoTex.dispose();

@@ -27,6 +27,7 @@ import {
 } from './utils/uploadedSongsDb';
 
 const CHAT_STORAGE_KEY = 'angeda_starbot_conversation_v1';
+const MEMORY_STORAGE_KEY = 'angeda_starbot_memories_v1';
 
 const MOOD_RESPONSES: Record<
   string,
@@ -76,6 +77,42 @@ function loadSavedHistory(): ChatTurn[] {
   }
 }
 
+function loadSavedMemories(): LearnedMemoryItem[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(MEMORY_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function findOfflineMemoryReply(prompt: string, items: LearnedMemoryItem[]): string | null {
+  const words = prompt
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 3);
+  if (words.length === 0 || items.length === 0) return null;
+
+  let bestScore = 0;
+  let bestAnswer: string | null = null;
+  for (const item of items) {
+    const hay = `${item.sampleQuestion} ${item.questionPattern} ${item.topic}`.toLowerCase();
+    let score = 0;
+    for (const w of words) {
+      if (hay.includes(w)) score += 1;
+    }
+    if (score > bestScore && score >= 2) {
+      bestScore = score;
+      bestAnswer = item.storedAnswer;
+    }
+  }
+  return bestAnswer;
+}
+
 export default function App() {
   const canvasMountRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<RobotSceneController | null>(null);
@@ -99,7 +136,7 @@ export default function App() {
   const [currentMood, setCurrentMood] = useState<string>('Happy');
   const [errorText, setErrorText] = useState<string | null>(null);
   const [history, setHistory] = useState<ChatTurn[]>(loadSavedHistory);
-  const [memories, setMemories] = useState<LearnedMemoryItem[]>([]);
+  const [memories, setMemories] = useState<LearnedMemoryItem[]>(loadSavedMemories);
   const [uploadedSongs, setUploadedSongs] = useState<UploadedSongTrack[]>([]);
 
   const [cameraActive, setCameraActive] = useState(false);
@@ -116,7 +153,7 @@ export default function App() {
         }
       }
     } catch {
-      // ignore initial offline fetch
+      // Keep locally cached memories when offline
     }
   }, []);
 
@@ -132,6 +169,14 @@ export default function App() {
       // ignore quota errors
     }
   }, [history]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(MEMORY_STORAGE_KEY, JSON.stringify(memories.slice(0, 120)));
+    } catch {
+      // ignore quota errors
+    }
+  }, [memories]);
 
   const speakResponse = useCallback((text: string, bundledAudioBase64?: string | null) => {
     void speechEngine.playBundledOrSpeak(text, bundledAudioBase64, {
@@ -373,8 +418,22 @@ export default function App() {
           speakResponse(reply, data.audioBase64);
         }
       } catch (err) {
+        const offlineAnswer =
+          typeof navigator !== 'undefined' && !navigator.onLine
+            ? findOfflineMemoryReply(prompt, memories)
+            : null;
+        if (offlineAnswer) {
+          sceneRef.current?.setThinking(false);
+          sceneRef.current?.setEmotion('happy');
+          sceneRef.current?.setAction('nod');
+          speakResponse(offlineAnswer);
+          return;
+        }
         const isAbort = err instanceof DOMException && err.name === 'AbortError';
-        const msg = isAbort
+        const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
+        const msg = isOffline
+          ? 'You are currently offline. Songs, dances, moods, and stored memories still work!'
+          : isAbort
           ? 'StarBot took too long to reply. Please try asking again!'
           : err instanceof Error
           ? err.message
@@ -393,6 +452,7 @@ export default function App() {
       gradeLevel,
       history,
       isLoading,
+      memories,
       muted,
       playSongPayload,
       questionInput,
@@ -608,28 +668,55 @@ export default function App() {
   const handleTeachMemory = useCallback(
     async (question: string, answer: string, topic: string) => {
       speechEngine.unlockAudio();
-      const res = await fetch('/api/memory', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question, answer, topic, gradeLevel }),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as { items?: LearnedMemoryItem[] };
-        if (Array.isArray(data.items)) setMemories(data.items);
-        sceneRef.current?.setEmotion('proud');
-        sceneRef.current?.setAction('nod');
-        musicEngine.playChime('happy');
-        speakResponse(`Got it! I stored ${question} in my classroom memory.`);
+      try {
+        const res = await fetch('/api/memory', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question, answer, topic, gradeLevel }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { items?: LearnedMemoryItem[] };
+          if (Array.isArray(data.items)) setMemories(data.items);
+          sceneRef.current?.setEmotion('proud');
+          sceneRef.current?.setAction('nod');
+          musicEngine.playChime('happy');
+          speakResponse(`Got it! I stored ${question} in my classroom memory.`);
+          return;
+        }
+      } catch {
+        // Fall through to local browser memory storage when offline
       }
+      const localItem: LearnedMemoryItem = {
+        id: `local-${Date.now()}`,
+        questionPattern: topic || 'Classroom Fact',
+        sampleQuestion: question,
+        storedAnswer: answer,
+        topic: topic || 'Classroom Fact',
+        keywords: question.toLowerCase().split(/\s+/).filter((w) => w.length >= 2),
+        gradeLevel,
+        askCount: 1,
+        source: 'teacher',
+        lastAskedAt: Date.now(),
+      };
+      setMemories((prev) => [localItem, ...prev]);
+      sceneRef.current?.setEmotion('proud');
+      sceneRef.current?.setAction('nod');
+      musicEngine.playChime('happy');
+      speakResponse(`Got it! I stored ${question} in my classroom memory.`);
     },
     [gradeLevel, speakResponse],
   );
 
   const handleDeleteMemory = useCallback(async (id: string) => {
-    const res = await fetch(`/api/memory/${encodeURIComponent(id)}`, { method: 'DELETE' });
-    if (res.ok) {
-      const data = (await res.json()) as { items?: LearnedMemoryItem[] };
-      if (Array.isArray(data.items)) setMemories(data.items);
+    setMemories((prev) => prev.filter((m) => m.id !== id));
+    try {
+      const res = await fetch(`/api/memory/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (res.ok) {
+        const data = (await res.json()) as { items?: LearnedMemoryItem[] };
+        if (Array.isArray(data.items)) setMemories(data.items);
+      }
+    } catch {
+      // Local removal already applied cleanly
     }
   }, []);
 

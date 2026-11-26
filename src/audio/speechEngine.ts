@@ -234,7 +234,13 @@ class SpeechEngine {
         if (ctx.state === 'suspended') {
           await ctx.resume();
         }
-        const audioBuffer = await ctx.decodeAudioData(bytes.buffer.slice(0));
+        const bufCopy = bytes.buffer.slice(0);
+        const audioBuffer = await new Promise<AudioBuffer>((resolve, reject) => {
+          const maybePromise = ctx.decodeAudioData(bufCopy, resolve, reject);
+          if (maybePromise && typeof (maybePromise as Promise<AudioBuffer>).then === 'function') {
+            (maybePromise as Promise<AudioBuffer>).then(resolve, reject);
+          }
+        });
         if (token !== this.activeToken || this.muted) return;
 
         const source = ctx.createBufferSource();
@@ -456,8 +462,19 @@ export function createVoiceRecognition(): VoiceRecognitionController {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       recordStream = stream;
-      const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
-      const rec = new MediaRecorder(stream, { mimeType });
+      const mimeCandidates = [
+        'audio/webm;codecs=opus',
+        'audio/webm',
+        'audio/mp4',
+        'audio/ogg;codecs=opus',
+        'audio/ogg',
+      ];
+      const mimeType =
+        typeof MediaRecorder.isTypeSupported === 'function'
+          ? mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) ?? ''
+          : '';
+      const rec = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      const effectiveMime = mimeType || rec.mimeType || 'audio/webm';
       recorder = rec;
       const chunks: Blob[] = [];
 
@@ -474,7 +491,7 @@ export function createVoiceRecognition(): VoiceRecognitionController {
         }
         onInterim?.('Understanding your voice...');
         try {
-          const blob = new Blob(chunks, { type: mimeType });
+          const blob = new Blob(chunks, { type: effectiveMime });
           const reader = new FileReader();
           const dataUrl: string = await new Promise((resolve, reject) => {
             reader.onloadend = () => resolve(String(reader.result || ''));
@@ -484,7 +501,7 @@ export function createVoiceRecognition(): VoiceRecognitionController {
           const res = await fetch('/api/transcribe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ audioBase64: dataUrl, mimeType }),
+            body: JSON.stringify({ audioBase64: dataUrl, mimeType: effectiveMime }),
           });
           const data = (await res.json()) as { transcript?: string; error?: string };
           if (!res.ok) throw new Error(data.error || 'Voice transcription failed.');

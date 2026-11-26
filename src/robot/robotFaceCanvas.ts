@@ -335,9 +335,13 @@ export function createRobotScreens(maxAnisotropy: number): FaceCanvasHandle {
           : i % 2 === 0
           ? '#38BDF8'
           : accentHex;
-      cCtx.beginPath();
-      cCtx.roundRect(bx, by, barW, bh, 4);
-      cCtx.fill();
+      if (typeof cCtx.roundRect === 'function') {
+        cCtx.beginPath();
+        cCtx.roundRect(bx, by, barW, bh, 4);
+        cCtx.fill();
+      } else {
+        cCtx.fillRect(bx, by, barW, bh);
+      }
     }
 
     chestTexture.needsUpdate = true;

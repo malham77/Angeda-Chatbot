@@ -1,5 +1,53 @@
 [
   {
+    "id": "mem-1795698563069-qh2o",
+    "questionPattern": "Fun · Fact · Kampala",
+    "sampleQuestion": "Tell me a fun fact about Kampala.",
+    "storedAnswer": "Kampala is known as the city of seven hills because it was originally built on seven major hilltops. It is a vibrant place and serves as the beautiful capital city of our country Uganda.",
+    "topic": "Uganda",
+    "keywords": [
+      "fun",
+      "fact",
+      "kampala"
+    ],
+    "gradeLevel": "primary",
+    "askCount": 1,
+    "source": "learned",
+    "lastAskedAt": 1795698563069
+  },
+  {
+    "id": "mem-1795698559342-y88d",
+    "questionPattern": "Many · Legs · Spider · Have",
+    "sampleQuestion": "How many legs does a spider have?",
+    "storedAnswer": "A spider has eight legs in total. Unlike insects which have six legs, spiders are arachnids and use those extra legs to move quickly and build their clever webs. You are doing a fantastic job learning about the creatures in our school garden.",
+    "topic": "Science",
+    "keywords": [
+      "many",
+      "legs",
+      "spider",
+      "have"
+    ],
+    "gradeLevel": "primary",
+    "askCount": 1,
+    "source": "learned",
+    "lastAskedAt": 1795698559342
+  },
+  {
+    "id": "mem-1795698557526-dw0o",
+    "questionPattern": "Color · Grass",
+    "sampleQuestion": "What color is grass?",
+    "storedAnswer": "Grass is green because it contains a special substance called chlorophyll which helps plants make food from sunlight. It is wonderful to see you observing the nature around our school campus so closely.",
+    "topic": "Science",
+    "keywords": [
+      "color",
+      "grass"
+    ],
+    "gradeLevel": "primary",
+    "askCount": 1,
+    "source": "learned",
+    "lastAskedAt": 1795698557526
+  },
+  {
     "id": "mem-1795694667716-f9wa",
     "questionPattern": "Fun · Fact · Lake · Victoria",
     "sampleQuestion": "Tell me a fun fact about Lake Victoria.",
@@ -106,16 +154,16 @@
   {
     "id": "mem-1795689680048-mdl8",
     "questionPattern": "Plus",
-    "sampleQuestion": "What is 5 plus 3?",
-    "storedAnswer": "That is a wonderful math question for us to solve together. If you have five shiny stars in our classroom and add three more to your collection you now have eight stars in total.",
-    "topic": "Math",
+    "sampleQuestion": "What is 2 plus 2?",
+    "storedAnswer": "If you have two little stars and add two more you will have four in total. You are doing such a great job with your numbers today.",
+    "topic": "Counting",
     "keywords": [
       "plus"
     ],
     "gradeLevel": "nursery",
-    "askCount": 6,
+    "askCount": 7,
     "source": "learned",
-    "lastAskedAt": 1795694571432
+    "lastAskedAt": 1795698539403
   },
   {
     "id": "mem-1795610554876-dc9c",

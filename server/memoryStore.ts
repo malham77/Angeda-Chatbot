@@ -37,51 +37,66 @@ export function extractKeywords(text: string): string[] {
   return Array.from(new Set(words)).slice(0, 10);
 }
 
+const DEFAULT_SEED: StoredMemoryEntry[] = [
+  {
+    id: 'seed-school',
+    questionPattern: 'Angeda Stars Nursery and Primary School',
+    sampleQuestion: 'What is our school name?',
+    storedAnswer:
+      'You are at Angeda Stars Nursery and Primary School, where young learners shine bright through curiosity, kindness, and discovery!',
+    topic: 'School Spirit',
+    keywords: ['angeda', 'stars', 'school', 'nursery', 'primary'],
+    gradeLevel: 'primary',
+    askCount: 1,
+    source: 'teacher',
+    lastAskedAt: Date.now(),
+  },
+];
+
+let inMemoryCache: StoredMemoryEntry[] | null = null;
+
 function ensureStore(): StoredMemoryEntry[] {
+  if (inMemoryCache) {
+    return inMemoryCache;
+  }
   try {
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
     if (!fs.existsSync(MEMORY_FILE)) {
-      const seed: StoredMemoryEntry[] = [
-        {
-          id: 'seed-school',
-          questionPattern: 'Angeda Stars Nursery and Primary School',
-          sampleQuestion: 'What is our school name?',
-          storedAnswer:
-            'You are at Angeda Stars Nursery and Primary School, where young learners shine bright through curiosity, kindness, and discovery!',
-          topic: 'School Spirit',
-          keywords: ['angeda', 'stars', 'school', 'nursery', 'primary'],
-          gradeLevel: 'primary',
-          askCount: 1,
-          source: 'teacher',
-          lastAskedAt: Date.now(),
-        },
-      ];
-      fs.writeFileSync(MEMORY_FILE, JSON.stringify(seed, null, 2), 'utf-8');
-      return seed;
+      inMemoryCache = [...DEFAULT_SEED];
+      try {
+        fs.writeFileSync(MEMORY_FILE, JSON.stringify(inMemoryCache, null, 2), 'utf-8');
+      } catch {
+        // Read-only filesystem fallback uses inMemoryCache cleanly
+      }
+      return inMemoryCache;
     }
     const raw = fs.readFileSync(MEMORY_FILE, 'utf-8');
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    inMemoryCache = Array.isArray(parsed) ? parsed : [...DEFAULT_SEED];
+    return inMemoryCache;
   } catch {
-    return [];
+    inMemoryCache = [...DEFAULT_SEED];
+    return inMemoryCache;
   }
 }
 
 function saveStore(items: StoredMemoryEntry[]) {
+  const sliced = items.slice(0, 120);
+  inMemoryCache = sliced;
   try {
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
-    fs.writeFileSync(MEMORY_FILE, JSON.stringify(items.slice(0, 120), null, 2), 'utf-8');
-  } catch (err) {
-    console.error('Failed to write StarBot memory store:', err);
+    fs.writeFileSync(MEMORY_FILE, JSON.stringify(sliced, null, 2), 'utf-8');
+  } catch {
+    // Keep operating cleanly from inMemoryCache on read-only environments
   }
 }
 
 export function listMemories(): StoredMemoryEntry[] {
-  return ensureStore().sort((a, b) => b.lastAskedAt - a.lastAskedAt);
+  return [...ensureStore()].sort((a, b) => b.lastAskedAt - a.lastAskedAt);
 }
 
 export function findMatchingMemories(query: string, limit = 4): Array<StoredMemoryEntry & { score: number }> {
